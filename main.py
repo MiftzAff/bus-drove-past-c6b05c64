@@ -1,26 +1,45 @@
-"""Write the bus's one-sentence excuse to /output/entry.txt."""
+"""Spared, Not Ignored — the bus explains itself in one sentence.
 
-import os
+The whole entry is a single line of dialogue from the bus: passing
+the stop was not neglect, it was mercy. Writing that line to
+``/output/entry.txt`` is all this program does.
+"""
 
-# Winner after head-to-head judging of 18 candidates: the excuse is
-# reframed as mercy ("I spared you"), then a specific, escalating
-# triple — tuna at 8am, toenails, crypto — lands on the final image
-# of a passenger pretending to be asleep. 158 characters, one sentence.
-SENTENCE = (
+from pathlib import Path
+
+# 158 characters. The reframe ("I spared you") does the persuading;
+# the escalating triple in seat 14 — tuna at 8am, toenails, crypto —
+# does the comedy, and it closes on a passenger feigning sleep.
+EXCUSE = (
     "I didn't ignore you, I spared you — the man in seat 14 was eating "
     "tuna at 8am, clipping his toenails and explaining crypto to "
     "someone pretending to be asleep."
 )
 
 
+def check(sentence: str) -> None:
+    """Enforce the bounty gate before anything touches disk."""
+    assert 1 <= len(sentence) <= 200, "entry must be 1-200 characters"
+    assert sentence.endswith("."), "entry must end with a period"
+    assert sentence.count(".") == 1, "entry must be exactly one sentence"
+
+
+def emit(sentence: str) -> Path:
+    """Write to /output/entry.txt, or ./output/entry.txt as fallback."""
+    for folder in (Path("/output"), Path("output")):
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / "entry.txt"
+            target.write_text(sentence + "\n", encoding="utf-8")
+            return target
+        except OSError:
+            continue  # /output missing or unwritable: try the fallback
+    raise OSError("could not write entry.txt anywhere")
+
+
 def main() -> None:
-    # The bounty gate: one sentence, 1-200 characters, nothing else.
-    assert SENTENCE.endswith(".") and SENTENCE.count(".") == 1
-    assert 1 <= len(SENTENCE) <= 200
-    out_dir = "/output" if os.path.isdir("/output") else "output"
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(SENTENCE + "\n")
+    check(EXCUSE)
+    emit(EXCUSE)
 
 
 if __name__ == "__main__":
